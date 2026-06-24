@@ -19,7 +19,12 @@ const Page = async ({
     order?: string;
   }>;
 }) => {
-  const { color, minPrice, maxPrice, order = "newest_first" } = await searchParams;
+  const {
+    color,
+    minPrice,
+    maxPrice,
+    order = "newest_first",
+  } = await searchParams;
   const colors = Array.isArray(color) ? color : color ? [color] : [];
   const priceRange: [number, number] = [
     minPrice ? Number(minPrice) : MIN_PRICE,

@@ -21,7 +21,7 @@ export const ProductCard = ({
   return (
     <Link
       className="group relative bg-white p-6 rounded-3xl w-full h-fit text-center border border-[#EEE] shadow-2xl transition-transform duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] hover:scale-[1.03]"
-      href="/id"
+      href={`products/${id}`}
     >
       {best_seller && (
         <div className="absolute top-10 left-10 z-50 bg-cottagecore-sunset rounded-2xl py-0.5 px-3 font-medium font-sans text-sm text-espresso">

@@ -22,6 +22,12 @@ type ProductsResponse = {
   total: number;
 };
 
+type ProductResponse = {
+  status: string;
+  message: string;
+  data: Product;
+};
+
 type Product = {
   id: string;
   name: string;

@@ -14,6 +14,11 @@ const nextConfig: NextConfig = {
         hostname: "lh3.googleusercontent.com",
         pathname: "/**",
       },
+      {
+        protocol: "https",
+        hostname: "res.cloudinary.com",
+        pathname: "/deqdpks1f/image/upload/**",
+      },
     ],
   },
 };
