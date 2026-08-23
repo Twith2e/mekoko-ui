@@ -1,4 +1,5 @@
 import api from "@/lib/api";
+import { WaitListCountResponse, WaitListEntryResponse } from "../types";
 
 export const getWaitlistedCount = async () => {
   const res = await api.get<WaitListCountResponse>("/v1/waitlist/count");
