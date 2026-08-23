@@ -2,9 +2,10 @@ import { Suspense } from "react";
 import { Navbar } from "./_components/Navbar";
 import { Input } from "./ui/Input";
 import { FilterSidebar } from "./FilterSidebar";
+import { FilterDrawer } from "./FilterDrawer";
 import { SortDropdown } from "./SortDropdown";
-import { ProductCard } from "./ProductCard";
-import api from "@/lib/api";
+import { ProductGrid } from "./ProductGrid";
+import { ProductGridSkeleton } from "./_components/ProductGridSkeleton";
 
 const MIN_PRICE = 0;
 const MAX_PRICE = 2500000;
@@ -31,71 +32,44 @@ const Page = async ({
     maxPrice ? Number(maxPrice) : MAX_PRICE,
   ];
 
-  const fetchProducts = async (
-    color?: string | string[],
-    minPrice?: string,
-    maxPrice?: string,
-    order?: string,
-  ): Promise<ProductsResponse | null> => {
-    const params = new URLSearchParams({ page: "1", limit: "10" });
-    const colors = Array.isArray(color) ? color : color ? [color] : [];
-    colors.forEach((c) => params.append("color", c));
-    if (minPrice) params.set("min_price", minPrice);
-    if (maxPrice) params.set("max_price", maxPrice);
-    if (order && order !== "newest_first") params.set("order", order);
-    const url = `/v1/product?${params.toString()}`;
-    console.log("fetchProducts URL:", url);
-    try {
-      const res = await api.get<ProductsResponse>(url);
-      return res.data;
-    } catch (error) {
-      console.error("fetchProducts failed:", error);
-      return null;
-    }
-  };
-
-  const response = await fetchProducts(colors, minPrice, maxPrice, order);
-  const products = response?.data;
-
   return (
-    <div className="h-screen">
+    <div className="min-h-screen">
       <Navbar />
-      <div className="pt-32 bg-orange-albedo">
-        <div className="text-center lg:w-[45%] mx-auto">
-          <h2 className="font-garamond font-medium text-5xl text-darkout">
+      <div className="pt-28 lg:pt-32 bg-orange-albedo">
+        <div className="text-center lg:w-[45%] mx-auto px-4">
+          <h2 className="font-garamond font-medium text-3xl sm:text-4xl lg:text-5xl text-darkout">
             The Crochet Collection
           </h2>
-          <p className="text-xl text-espresso my-6">
+          <p className="text-base sm:text-lg lg:text-xl text-espresso my-6">
             Heirloom pieces, hand-crafted with unhurried care and the softest
             yarns
           </p>
           <Input />
         </div>
-        <div className="px-6 mt-20 pb-12 flex gap-20">
-          <div className="w-[25%]">
+        <div className="px-4 sm:px-6 mt-12 lg:mt-20 pb-12 flex flex-col lg:flex-row gap-8 lg:gap-20">
+          <div className="hidden lg:block lg:w-[25%]">
             <Suspense>
               <FilterSidebar selectedColor={colors} priceRange={priceRange} />
             </Suspense>
           </div>
-          <div>
-            <div className="flex justify-end mb-6">
+          <div className="w-full lg:flex-1">
+            <div className="flex flex-wrap items-center justify-between lg:justify-end gap-3 mb-6">
+              <FilterDrawer selectedColor={colors} priceRange={priceRange} />
               <Suspense>
                 <SortDropdown order={order} />
               </Suspense>
             </div>
-            <div className="grid grid-cols-3 gap-12">
-              {products?.map((product, index) => (
-                <ProductCard
-                  key={product.id}
-                  id={product.id}
-                  name={product.name}
-                  image_url={product.variants[0].image_url}
-                  price={product.base_price.toLocaleString()}
-                  discount_percentage={product.discount_percentage.toString()}
-                  best_seller={index == 2 && true}
-                />
-              ))}
-            </div>
+            <Suspense
+              key={`${colors.join(",")}|${minPrice ?? ""}|${maxPrice ?? ""}|${order}`}
+              fallback={<ProductGridSkeleton />}
+            >
+              <ProductGrid
+                colors={colors}
+                minPrice={minPrice}
+                maxPrice={maxPrice}
+                order={order}
+              />
+            </Suspense>
           </div>
         </div>
       </div>

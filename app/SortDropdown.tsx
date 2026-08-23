@@ -30,7 +30,7 @@ export const SortDropdown = ({ order }: { order: string }) => {
       value={order}
       onChange={handleChange}
       allowDeselect={false}
-      w={190}
+      w={{ base: 150, sm: 190 }}
     />
   );
 };

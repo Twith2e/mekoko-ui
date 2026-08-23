@@ -90,6 +90,7 @@ export const Products: Product[] = [
     description: "A roomy everyday tote woven from soft t-shirt yarn.",
     base_price: 24500,
     discount_percentage: 0,
+    slug: "",
     variants: [
       {
         id: "1-1",
@@ -114,6 +115,7 @@ export const Products: Product[] = [
       "A compact crossbody with adjustable strap, handcrafted in chunky yarn.",
     base_price: 18000,
     discount_percentage: 10,
+    slug: "",
     variants: [
       {
         id: "2-1",
@@ -138,6 +140,7 @@ export const Products: Product[] = [
       "A structured bucket bag with a drawstring close and inner lining.",
     base_price: 32000,
     discount_percentage: 0,
+    slug: "",
     variants: [
       {
         id: "3-1",
