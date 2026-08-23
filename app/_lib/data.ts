@@ -1,4 +1,5 @@
 import { BiLeaf, BiDonateHeart } from "react-icons/bi";
+import { Product } from "./types";
 
 export const AboutUsData = [
   {
