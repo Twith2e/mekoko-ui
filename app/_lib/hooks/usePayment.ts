@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { useRef } from "react";
+import { useEffect, useState } from "react";
 import { initializePayment, verifyPayment } from "../services/payment";
 
 export const useInitializePayment = () =>
@@ -10,26 +10,28 @@ export const useInitializePayment = () =>
 const POLL_INTERVAL_MS = 4000;
 const POLL_CAP_MS = 2 * 60 * 1000;
 
+/** Polls a pending payment every few seconds, for at most two minutes. */
 export const useVerifyPayment = (reference: string | null) => {
-  // Persists across renders so the polling cap is measured from the first
-  // mount, not recomputed on every render.
-  const startedAt = useRef(Date.now());
+  // Set by a timer rather than by comparing Date.now() during render.
+  const [capReached, setCapReached] = useState(false);
+
+  useEffect(() => {
+    if (!reference) return;
+    const timer = setTimeout(() => setCapReached(true), POLL_CAP_MS);
+    return () => clearTimeout(timer);
+  }, [reference]);
 
   const query = useQuery({
     queryKey: ["payment", "verify", reference],
     queryFn: () => verifyPayment(reference as string),
     enabled: !!reference,
-    refetchInterval: (q) => {
-      const status = q.state.data?.payment_status;
-      if (status !== "pending") return false;
-      if (Date.now() - startedAt.current > POLL_CAP_MS) return false;
-      return POLL_INTERVAL_MS;
-    },
+    refetchInterval: (q) =>
+      q.state.data?.payment_status === "pending" && !capReached
+        ? POLL_INTERVAL_MS
+        : false,
   });
 
-  const timedOut =
-    query.data?.payment_status === "pending" &&
-    Date.now() - startedAt.current > POLL_CAP_MS;
+  const timedOut = capReached && query.data?.payment_status === "pending";
 
   return { ...query, timedOut };
 };

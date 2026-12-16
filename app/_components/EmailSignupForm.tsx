@@ -28,7 +28,7 @@ export default function EmailSignupForm() {
         setError("Something went wrong. Please try again later.");
         return;
       }
-    } catch (error) {
+    } catch {
       setError("Something went wrong. Please try again later.");
       return;
     } finally {

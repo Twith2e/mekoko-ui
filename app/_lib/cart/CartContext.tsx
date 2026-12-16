@@ -4,14 +4,18 @@ import {
   createContext,
   useCallback,
   useContext,
-  useEffect,
   useMemo,
-  useState,
+  useSyncExternalStore,
 } from "react";
 import { LocalCartItem } from "../types";
 import { getToken } from "../auth";
 import { addToCart } from "../services/cart";
-import { getLocalCart, setLocalCart } from "./storage";
+import {
+  getLocalCart,
+  getServerCartSnapshot,
+  subscribeToLocalCart,
+  updateLocalCart,
+} from "./storage";
 
 type CartContextValue = {
   items: LocalCartItem[];
@@ -26,36 +30,29 @@ type CartContextValue = {
 const CartContext = createContext<CartContextValue | null>(null);
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
-  const [items, setItems] = useState<LocalCartItem[]>([]);
-  const [hydrated, setHydrated] = useState(false);
-
-  // Hydrate from localStorage after mount (keeps SSR markup === first client render).
-  useEffect(() => {
-    setItems(getLocalCart());
-    setHydrated(true);
-  }, []);
-
-  // Persist on change (only once hydrated, so we don't clobber storage with []).
-  useEffect(() => {
-    if (hydrated) setLocalCart(items);
-  }, [items, hydrated]);
+  // Read straight from localStorage; the server render (and the first client
+  // render, during hydration) sees an empty cart, so the markup matches.
+  const items = useSyncExternalStore(
+    subscribeToLocalCart,
+    getLocalCart,
+    getServerCartSnapshot,
+  );
 
   const addItem = useCallback((item: LocalCartItem) => {
-    setItems((prev) => {
+    updateLocalCart((prev) => {
       const existing = prev.find((i) => i.variant_id === item.variant_id);
-      if (existing) {
-        const max = item.stock_quantity || Infinity;
-        return prev.map((i) =>
-          i.variant_id === item.variant_id
-            ? {
-                ...i,
-                stock_quantity: item.stock_quantity,
-                quantity: Math.min(max, i.quantity + item.quantity),
-              }
-            : i,
-        );
-      }
-      return [...prev, item];
+      if (!existing) return [...prev, item];
+      const max = item.stock_quantity || Infinity;
+      return prev.map((i) =>
+        i.variant_id === item.variant_id
+          ? {
+              ...i,
+              unit_price_at_selection: item.unit_price_at_selection,
+              stock_quantity: item.stock_quantity,
+              quantity: Math.min(max, i.quantity + item.quantity),
+            }
+          : i,
+      );
     });
 
     // If already logged in, mirror to the server best-effort.
@@ -69,20 +66,18 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const removeItem = useCallback((variantId: string) => {
-    setItems((prev) => prev.filter((i) => i.variant_id !== variantId));
+    updateLocalCart((prev) => prev.filter((i) => i.variant_id !== variantId));
   }, []);
 
   const setQuantity = useCallback((variantId: string, quantity: number) => {
-    setItems((prev) =>
+    updateLocalCart((prev) =>
       quantity <= 0
         ? prev.filter((i) => i.variant_id !== variantId)
-        : prev.map((i) =>
-            i.variant_id === variantId ? { ...i, quantity } : i,
-          ),
+        : prev.map((i) => (i.variant_id === variantId ? { ...i, quantity } : i)),
     );
   }, []);
 
-  const clear = useCallback(() => setItems([]), []);
+  const clear = useCallback(() => updateLocalCart(() => []), []);
 
   const { count, subtotal } = useMemo(
     () =>
