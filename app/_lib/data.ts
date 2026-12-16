@@ -1,18 +1,25 @@
-import { HandHeart, Leaf } from "lucide-react";
+import { Clock, HandHeart, Scissors } from "lucide-react";
 import { Product } from "./types";
 
+/** The three things that make a Mekoko piece, drawn from the FAQ below. */
 export const AboutUsData = [
   {
     id: 1,
-    icon: Leaf,
-    header: "Sustainably Sourced",
-    body: "Cotton & Wool from ethical mills.",
+    icon: HandHeart,
+    header: "Made by hand",
+    body: "Every bag is crocheted from scratch, stitch by stitch. No two are quite the same.",
   },
   {
     id: 2,
-    icon: HandHeart,
-    header: "Artisan Made",
-    body: "Each piece take 20+ hours to stitch.",
+    icon: Scissors,
+    header: "Soft, sturdy yarn",
+    body: "Our collection uses t-shirt yarn: soft, chunky and durable, with a look all its own.",
+  },
+  {
+    id: 3,
+    icon: Clock,
+    header: "Made to order",
+    body: "We start stitching when you order, so allow 4–7 business days before it ships.",
   },
 ];
 
@@ -21,7 +28,7 @@ export const FAQData = [
     id: 1,
     question: "How long does each piece take to make?",
     answer:
-      "Each bag is handcrafted from scratch, so the time varies depending on the style and size. This is why our peices are priced to reflect the skill and time that goes into every stitch. You're not just buying a bag — you're getting a handmade piece made with care and attention to detail.",
+      "Each bag is handcrafted from scratch, so the time varies depending on the style and size. This is why our pieces are priced to reflect the skill and time that goes into every stitch. You're not just buying a bag — you're getting a handmade piece made with care and attention to detail.",
     value: "production-duration",
   },
   {
@@ -35,7 +42,7 @@ export const FAQData = [
     id: 3,
     question: "How should I care for my crochet items?",
     answer:
-      "Hand wash in cold water with mild detergent and lay flat to dry. Avoid machine washing and wringing to preserve shape",
+      "Hand wash in cold water with mild detergent and lay flat to dry. Avoid machine washing and wringing to preserve shape.",
     value: "crochet-care",
   },
   {

@@ -5,9 +5,9 @@ import Providers from "./_components/Providers";
 import { SiteFooter } from "./_components/SiteFooter";
 
 export const metadata: Metadata = {
-  title: "Mekoko — Coming Soon",
+  title: "Mekoko — Handmade crochet bags",
   description:
-    "Handcrafted crochet treasures made with love. Launching soon — join the waitlist.",
+    "Crochet bags made by hand, to order, in Ibadan. Shop the collection.",
 };
 
 const quickSand = localFont({

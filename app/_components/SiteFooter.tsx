@@ -15,7 +15,7 @@ const COLUMNS: Array<{
     links: [
       { label: "All pieces", href: "/" },
       { label: "My orders", href: "/orders" },
-      { label: "Join the waitlist", href: "/waitlist" },
+      { label: "New drops", href: "/waitlist#drops" },
     ],
   },
   {
