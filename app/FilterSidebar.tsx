@@ -1,10 +1,9 @@
 "use client";
 
-import { Checkbox } from "@mantine/core";
 import { useRouter, useSearchParams } from "next/navigation";
+import { Checkbox } from "@/components/ui/checkbox";
 import { PriceRange } from "./PriceRange";
 import { Titlecase } from "@/lib/utils";
-import { ChangeEvent } from "react";
 import { useAvailableColors } from "./_lib/hooks/useProducts";
 
 const MIN_PRICE = 0;
@@ -57,16 +56,19 @@ export const FilterSidebar = ({
             colors.map((color) => (
               <div
                 key={color}
-                className="flex gap-2 text-base text-espresso font-sans"
+                className="flex items-center gap-2 text-base text-espresso font-sans"
               >
                 <Checkbox
-                  checked={selectedColor.includes(color)}
-                  onChange={(e: ChangeEvent<HTMLInputElement>) =>
-                    handleColorChange(color, e.currentTarget.checked)
-                  }
                   id={color}
+                  checked={selectedColor.includes(color)}
+                  onCheckedChange={(checked) =>
+                    handleColorChange(color, Boolean(checked))
+                  }
+                  className="size-5 border-sand data-checked:border-fluorescent-fire data-checked:bg-fluorescent-fire"
                 />
-                <label htmlFor={color}>{Titlecase(color)}</label>
+                <label htmlFor={color} className="cursor-pointer">
+                  {Titlecase(color)}
+                </label>
               </div>
             ))
           )}

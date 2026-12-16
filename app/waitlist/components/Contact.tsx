@@ -1,7 +1,7 @@
 "use client";
 
 import { Mail, MapPin } from "lucide-react";
-import { BiLogoInstagram } from "react-icons/bi";
+import { InstagramIcon } from "@/components/instagram-icon";
 import Link from "next/link";
 
 const contactItems = [
@@ -13,7 +13,7 @@ const contactItems = [
     isMail: true,
   },
   {
-    icon: BiLogoInstagram,
+    icon: InstagramIcon,
     label: "INSTAGRAM",
     value: "mekoko.ng",
     isLink: true,

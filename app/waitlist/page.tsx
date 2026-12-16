@@ -1,6 +1,5 @@
 import { Navbar } from "../_components/Navbar";
 import { Contact } from "./components/Contact";
-import { Footer } from "./components/Footer";
 import { Hero } from "./components/Hero";
 import { AboutUs } from "./components/AboutUs";
 import { FAQ } from "./components/Faq";
@@ -11,11 +10,17 @@ export default function LandingPage() {
       <Navbar />
       <main className="pt-32">
         <Hero />
-        <AboutUs />
-        <FAQ />
-        <Contact />
+        {/* Anchors for the header's About / FAQ / Contact links */}
+        <section id="about" className="scroll-mt-20">
+          <AboutUs />
+        </section>
+        <section id="faq" className="scroll-mt-20">
+          <FAQ />
+        </section>
+        <section id="contact" className="scroll-mt-20">
+          <Contact />
+        </section>
       </main>
-      <Footer />
     </div>
   );
 }

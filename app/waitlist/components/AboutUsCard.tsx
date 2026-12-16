@@ -1,11 +1,11 @@
-import { IconType } from "react-icons";
+import type { LucideIcon } from "lucide-react";
 
 export const AboutUsCard = ({
   icon: Icon,
   header,
   body,
 }: {
-  icon: IconType;
+  icon: LucideIcon;
   header: string;
   body: string;
 }) => {

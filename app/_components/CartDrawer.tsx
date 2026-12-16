@@ -1,12 +1,22 @@
 "use client";
 
-import { Minus, Plus, ShoppingBag, Trash2, X } from "lucide-react";
+import { Loader2, Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Titlecase } from "@/lib/utils";
+import { cn } from "@/lib/cn";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
 import { useCart } from "../_lib/cart/CartContext";
 import { getErrorMessage } from "../_lib/errors";
+import { formatNaira, swatchFor } from "../_lib/format";
 import {
   useDecrementCartItem,
   useIncrementCartItem,
@@ -37,15 +47,16 @@ type DrawerLine = {
 
 export const CartDrawer = ({
   open,
-  onClose,
+  onOpenChange,
   isAuthed,
 }: {
   open: boolean;
-  onClose: () => void;
+  onOpenChange: (open: boolean) => void;
   isAuthed: boolean;
 }) => {
   const local = useCart();
   const serverCart = useServerCart();
+  const { refetch: refetchServerCart } = serverCart;
   const removeCartItem = useRemoveCartItem();
   const incrementCartItem = useIncrementCartItem();
   const decrementCartItem = useDecrementCartItem();
@@ -63,22 +74,8 @@ export const CartDrawer = ({
   // Refetch the server cart every time the drawer opens, so it always reflects
   // the backend rather than a possibly-stale cache.
   useEffect(() => {
-    if (open && isAuthed) serverCart.refetch();
-  }, [open, isAuthed, serverCart.refetch]);
-
-  // Lock background scroll and allow Escape to close while open.
-  useEffect(() => {
-    if (!open) return;
-    document.body.style.overflow = "hidden";
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.body.style.overflow = "";
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [open, onClose]);
+    if (open && isAuthed) refetchServerCart();
+  }, [open, isAuthed, refetchServerCart]);
 
   async function handleRemove(item: CartItem) {
     setPendingKey(item.id);
@@ -162,151 +159,168 @@ export const CartDrawer = ({
     isAuthed && serverCart.isLoading && !serverCart.data;
 
   return (
-    <>
-      {/* Overlay */}
-      <div
-        onClick={onClose}
-        aria-hidden="true"
-        className={`fixed inset-0 z-[60] bg-darkout/40 transition-opacity duration-300 ${
-          open ? "opacity-100" : "pointer-events-none opacity-0"
-        }`}
-      />
-
-      {/* Panel */}
-      <aside
-        aria-label="Cart"
-        className={`fixed right-0 top-0 z-[70] flex h-full w-96 max-w-[90%] flex-col bg-sugar-milk shadow-xl transition-transform duration-300 ${
-          open ? "translate-x-0" : "translate-x-full"
-        }`}
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent
+        side="right"
+        className="gap-0 bg-sugar-milk p-0 font-sans data-[side=right]:w-full data-[side=right]:sm:max-w-md"
       >
-        <div className="flex items-center justify-between border-b border-sand px-6 py-4">
-          <h2 className="font-garamond text-2xl font-medium text-fluorescent-fire">
-            Your Cart {count > 0 && `(${count})`}
-          </h2>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close cart"
-            className="text-espresso transition-colors hover:text-fluorescent-fire"
-          >
-            <X size={22} />
-          </button>
-        </div>
+        <SheetHeader className="border-b border-sand px-6 py-5">
+          <SheetTitle className="font-garamond text-3xl font-medium text-darkout">
+            Your bag
+          </SheetTitle>
+          <SheetDescription className="text-espresso">
+            {count > 0
+              ? `${count} handmade piece${count === 1 ? "" : "s"}`
+              : "Nothing in here yet"}
+          </SheetDescription>
+        </SheetHeader>
 
         {error && (
           <p
             role="alert"
-            className="mx-6 mt-3 rounded-lg bg-red-50 px-3 py-2 text-xs text-red-600"
+            className="mx-6 mt-4 rounded-lg bg-tone-danger-bg px-3 py-2 text-xs text-tone-danger"
           >
             {error}
           </p>
         )}
 
         {loadingServerCart ? (
-          <div className="flex flex-1 items-center justify-center px-6 text-center text-sm text-espresso">
-            Loading your cart…
+          <div className="flex flex-1 items-center justify-center gap-2 px-6 text-sm text-espresso">
+            <Loader2 className="size-4 animate-spin" /> Gathering your bag…
           </div>
         ) : lines.length === 0 ? (
-          <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 text-center">
-            <ShoppingBag className="h-12 w-12 text-elkhound" strokeWidth={1.5} />
-            <p className="font-garamond text-lg text-darkout">
-              Your cart is empty
-            </p>
-            <p className="text-sm text-espresso">
-              Add some handmade pieces to get started.
-            </p>
+          <div className="flex flex-1 items-center justify-center p-6">
+            <div className="flex w-full flex-col items-center gap-3 rounded-2xl border-2 border-dashed border-ring/60 px-6 py-12 text-center">
+              <span className="flex size-12 items-center justify-center rounded-full bg-strawberry-dust text-fluorescent-fire">
+                <ShoppingBag className="size-5" strokeWidth={1.75} />
+              </span>
+              <p className="font-garamond text-2xl text-darkout">
+                Your bag is empty
+              </p>
+              <p className="max-w-60 text-sm text-espresso">
+                Every piece is crocheted by hand — find one you love.
+              </p>
+              <Link
+                href="/"
+                onClick={() => onOpenChange(false)}
+                className="mt-2 inline-flex h-10 items-center rounded-full border border-sand bg-white px-5 text-sm font-medium text-darkout transition-colors hover:border-fluorescent-fire hover:text-fluorescent-fire"
+              >
+                Browse the collection
+              </Link>
+            </div>
           </div>
         ) : (
           <>
-            <div className="flex-1 overflow-y-auto px-6 py-4">
-              <ul className="flex flex-col gap-5">
-                {lines.map((line) => (
-                  <li key={line.key} className="flex gap-4">
-                    <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-sand/40">
-                      {line.imageUrl && (
-                        <Image
-                          src={line.imageUrl}
-                          alt={line.name}
-                          fill
-                          className="object-cover"
-                          sizes="80px"
-                        />
-                      )}
-                    </div>
+            <ul className="flex-1 divide-y divide-sand/70 overflow-y-auto px-6">
+              {lines.map((line) => (
+                <li
+                  key={line.key}
+                  className={cn(
+                    "flex gap-4 py-5 transition-opacity",
+                    line.isMutating && "opacity-60",
+                  )}
+                >
+                  <div className="relative h-24 w-20 shrink-0 overflow-hidden rounded-xl bg-sand/40">
+                    {line.imageUrl && (
+                      <Image
+                        src={line.imageUrl}
+                        alt={line.name}
+                        fill
+                        className="object-cover"
+                        sizes="80px"
+                      />
+                    )}
+                  </div>
 
-                    <div className="flex flex-1 flex-col">
-                      <div className="flex items-start justify-between gap-2">
-                        <p className="font-garamond text-base font-medium text-darkout">
-                          {line.name}
-                        </p>
+                  <div className="flex min-w-0 flex-1 flex-col">
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="font-garamond text-lg leading-snug font-medium text-darkout">
+                        {line.name}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={line.onRemove}
+                        disabled={line.isMutating}
+                        aria-label={`Remove ${line.name}`}
+                        className="-mr-1 rounded-full p-1 text-elkhound transition-colors hover:bg-strawberry-dust hover:text-fluorescent-fire disabled:opacity-40"
+                      >
+                        <Trash2 className="size-4" />
+                      </button>
+                    </div>
+                    <p className="mt-0.5 flex items-center gap-1.5 text-xs text-espresso">
+                      <span
+                        className="size-3 rounded-full ring-1 ring-black/10"
+                        style={{ backgroundColor: swatchFor(line.color) }}
+                      />
+                      {Titlecase(line.color)}
+                    </p>
+
+                    <div className="mt-auto flex items-center justify-between pt-3">
+                      <div className="flex h-9 items-center rounded-full border border-sand bg-white">
                         <button
                           type="button"
-                          onClick={line.onRemove}
-                          disabled={line.isMutating}
-                          aria-label={`Remove ${line.name}`}
-                          className="text-elkhound transition-colors hover:text-fluorescent-fire disabled:opacity-40"
+                          onClick={line.onDecrement}
+                          aria-label={`One fewer ${line.name}`}
+                          disabled={!line.canDecrement || line.isMutating}
+                          className="flex h-full w-9 items-center justify-center text-espresso hover:text-fluorescent-fire disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:text-espresso"
                         >
-                          <Trash2 size={16} />
+                          <Minus className="size-3.5" />
+                        </button>
+                        <span
+                          aria-live="polite"
+                          className="min-w-6 text-center text-sm font-semibold text-darkout tabular-nums"
+                        >
+                          {line.quantity}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={line.onIncrement}
+                          aria-label={`One more ${line.name}`}
+                          disabled={!line.canIncrement || line.isMutating}
+                          className="flex h-full w-9 items-center justify-center text-espresso hover:text-fluorescent-fire disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:text-espresso"
+                        >
+                          <Plus className="size-3.5" />
                         </button>
                       </div>
-                      <p className="text-xs text-espresso">
-                        {Titlecase(line.color)}
-                      </p>
-
-                      <div className="mt-auto flex items-center justify-between pt-2">
-                        <div className="flex items-center gap-3 rounded-full border border-sand px-2 py-1">
-                          <button
-                            type="button"
-                            onClick={line.onDecrement}
-                            aria-label="Decrease quantity"
-                            disabled={!line.canDecrement || line.isMutating}
-                            className="text-espresso hover:text-fluorescent-fire disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:text-espresso"
-                          >
-                            <Minus size={14} />
-                          </button>
-                          <span className="min-w-4 text-center text-sm text-darkout">
-                            {line.quantity}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={line.onIncrement}
-                            aria-label="Increase quantity"
-                            disabled={!line.canIncrement || line.isMutating}
-                            className="text-espresso hover:text-fluorescent-fire disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:text-espresso"
-                          >
-                            <Plus size={14} />
-                          </button>
-                        </div>
-                        <span className="font-sans text-sm font-medium text-fluorescent-fire">
-                          {`₦${(line.unitPrice * line.quantity).toLocaleString()}`}
-                        </span>
-                      </div>
+                      <span className="text-sm font-semibold text-darkout tabular-nums">
+                        {formatNaira(line.unitPrice * line.quantity)}
+                      </span>
                     </div>
-                  </li>
-                ))}
-              </ul>
-            </div>
+                  </div>
+                </li>
+              ))}
+            </ul>
 
-            <div className="border-t border-sand px-6 py-4">
-              <div className="mb-4 flex items-center justify-between">
-                <span className="font-garamond text-lg text-darkout">
+            <SheetFooter className="gap-3 border-t border-sand bg-white/60 px-6 py-5">
+              <div className="flex items-baseline justify-between">
+                <span className="font-garamond text-xl text-darkout">
                   Subtotal
                 </span>
-                <span className="font-sans text-lg font-medium text-fluorescent-fire">
-                  {`₦${subtotal.toLocaleString()}`}
+                <span className="text-xl font-semibold text-darkout tabular-nums">
+                  {formatNaira(subtotal)}
                 </span>
               </div>
+              <p className="-mt-1 text-xs text-espresso">
+                Delivery is worked out at checkout.
+              </p>
               <Link
                 href="/checkout"
-                onClick={onClose}
-                className="block w-full rounded-full bg-fluorescent-fire px-5 py-3 text-center text-sm font-semibold text-white transition-colors hover:bg-fluorescent-fire/85 active:scale-95"
+                onClick={() => onOpenChange(false)}
+                className="flex h-12 w-full items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 active:translate-y-px"
               >
-                Checkout
+                Checkout · {formatNaira(subtotal)}
               </Link>
-            </div>
+              <button
+                type="button"
+                onClick={() => onOpenChange(false)}
+                className="text-sm font-medium text-espresso underline-offset-4 hover:text-fluorescent-fire hover:underline"
+              >
+                Continue shopping
+              </button>
+            </SheetFooter>
           </>
         )}
-      </aside>
-    </>
+      </SheetContent>
+    </Sheet>
   );
 };

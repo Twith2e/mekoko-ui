@@ -1,7 +1,13 @@
 "use client";
 
-import { Select } from "@mantine/core";
 import { useRouter, useSearchParams } from "next/navigation";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 const SORT_OPTIONS = [
   { value: "newest_first", label: "Newest" },
@@ -25,12 +31,20 @@ export const SortDropdown = ({ order }: { order: string }) => {
   };
 
   return (
-    <Select
-      data={SORT_OPTIONS}
-      value={order}
-      onChange={handleChange}
-      allowDeselect={false}
-      w={{ base: 150, sm: 190 }}
-    />
+    <Select items={SORT_OPTIONS} value={order} onValueChange={handleChange}>
+      <SelectTrigger
+        aria-label="Sort products"
+        className="h-9 w-[150px] bg-white font-sans sm:w-[190px]"
+      >
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {SORT_OPTIONS.map((option) => (
+          <SelectItem key={option.value} value={option.value}>
+            {option.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   );
 };

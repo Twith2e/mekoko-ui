@@ -1,31 +1,27 @@
 "use client";
 
-import { ActionIcon, TextInput, useMantineTheme } from "@mantine/core";
-import { IconArrowRight, IconSearch } from "@tabler/icons-react";
+import { ArrowRight, Search } from "lucide-react";
 
 export const Input = () => {
-  const theme = useMantineTheme();
-
   return (
-    <TextInput
-      radius="xl"
-      size="md"
-      placeholder="Search our handmade wonders..."
-      rightSectionWidth={42}
-      leftSection={<IconSearch size={18} stroke={1.5} />}
-      rightSection={
-        <ActionIcon
-          size={32}
-          radius="xl"
-          color={theme.primaryColor}
-          variant="filled"
-          aria-label="Search"
-        >
-          <IconArrowRight size={18} stroke={1.5} />
-        </ActionIcon>
-      }
-      aria-label="Search our handmade wonders..."
-      // {...props}
-    />
+    <div className="relative">
+      <Search
+        className="pointer-events-none absolute top-1/2 left-4 size-[18px] -translate-y-1/2 text-espresso/70"
+        strokeWidth={1.5}
+      />
+      <input
+        type="search"
+        placeholder="Search our handmade wonders..."
+        aria-label="Search our handmade wonders..."
+        className="h-[42px] w-full rounded-full border border-sand bg-white pr-12 pl-11 font-sans text-base text-darkout outline-none placeholder:text-espresso/60 focus-visible:border-fluorescent-fire focus-visible:ring-3 focus-visible:ring-fluorescent-fire/20"
+      />
+      <button
+        type="button"
+        aria-label="Search"
+        className="absolute top-1/2 right-[5px] flex size-8 -translate-y-1/2 items-center justify-center rounded-full bg-fluorescent-fire text-white transition-opacity hover:opacity-90"
+      >
+        <ArrowRight className="size-[18px]" strokeWidth={1.5} />
+      </button>
+    </div>
   );
 };

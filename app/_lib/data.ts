@@ -1,16 +1,16 @@
-import { BiLeaf, BiDonateHeart } from "react-icons/bi";
+import { HandHeart, Leaf } from "lucide-react";
 import { Product } from "./types";
 
 export const AboutUsData = [
   {
     id: 1,
-    icon: BiLeaf,
+    icon: Leaf,
     header: "Sustainably Sourced",
     body: "Cotton & Wool from ethical mills.",
   },
   {
     id: 2,
-    icon: BiDonateHeart,
+    icon: HandHeart,
     header: "Artisan Made",
     body: "Each piece take 20+ hours to stitch.",
   },

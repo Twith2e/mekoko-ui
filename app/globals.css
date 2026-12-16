@@ -1,4 +1,10 @@
 @import 'tailwindcss';
+@import './mekoko-tokens.css'; /* shared Mekoko colour tokens — keep in sync with mekoko-admin-ui, see DESIGN.md */
+@import 'tw-animate-css';
+@import 'shadcn/tailwind.css';
+
+/* Dark mode follows a .dark class (as in the admin), not the OS setting */
+@custom-variant dark (&:is(.dark *));
 
 @layer utilities {
   .font-quicksand { font-family: var(--font-quicksand); }
@@ -32,6 +38,7 @@
   --color-strawberry-dust: #FFF1EB;
   --color-orange-albedo: #FAF9F6;
   --color-cottagecore-sunset: #FFDAD9;
+  --color-sienna: #a0522d; /* used by the waitlist sections; was never defined */
 }
 
 body {

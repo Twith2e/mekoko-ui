@@ -1,6 +1,5 @@
 'use client';
 
-import { MantineProvider } from '@mantine/core';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useState } from 'react';
 import { CartProvider } from '../_lib/cart/CartContext';
@@ -10,9 +9,7 @@ export default function Providers({ children }: { children: React.ReactNode }) {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <MantineProvider>
-        <CartProvider>{children}</CartProvider>
-      </MantineProvider>
+      <CartProvider>{children}</CartProvider>
     </QueryClientProvider>
   );
 }

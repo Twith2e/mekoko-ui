@@ -1,9 +1,11 @@
 "use client";
 
-import { RangeSlider } from "@mantine/core";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
-import classes from "./SliderLabel.module.css";
+import { Slider } from "@/components/ui/slider";
+import { Input } from "@/components/ui/input";
+
+const naira = (value: number) => `₦${value.toLocaleString()}`;
 
 export const PriceRange = ({
   min = 0,
@@ -38,30 +40,33 @@ export const PriceRange = ({
 
   return (
     <div className="font-sans mt-8">
-      <RangeSlider
+      <div className="mb-4 flex justify-between text-xs font-semibold text-fluorescent-fire tabular-nums">
+        <span>{naira(range[0])}</span>
+        <span>{naira(range[1])}</span>
+      </div>
+      <Slider
         min={min}
         max={max}
         value={range}
-        onChange={setRange}
-        onChangeEnd={pushToUrl}
-        labelAlwaysOn
-        label={(value) => `₦${value.toLocaleString()}`}
-        classNames={classes}
-        thumbFromLabel="Min price"
-        thumbToLabel="Max price"
+        aria-label="Price range"
+        onValueChange={(value) => setRange(value as [number, number])}
+        onValueCommitted={(value) => pushToUrl(value as [number, number])}
+        className="[&_[data-slot=slider-range]]:bg-fluorescent-fire [&_[data-slot=slider-thumb]]:size-4 [&_[data-slot=slider-thumb]]:border-2 [&_[data-slot=slider-thumb]]:border-fluorescent-fire"
       />
       <div className="flex flex-col sm:flex-row gap-2 mt-8">
-        <input
+        <Input
           type="number"
+          aria-label="Minimum price"
           value={range[0]}
           onChange={(e) => handleInputChange(0, e.target.value)}
-          className="w-full border border-sand rounded px-2 py-1 text-sm text-espresso"
+          className="border-sand text-espresso"
         />
-        <input
+        <Input
           type="number"
+          aria-label="Maximum price"
           value={range[1]}
           onChange={(e) => handleInputChange(1, e.target.value)}
-          className="w-full border border-sand rounded px-2 py-1 text-sm text-espresso"
+          className="border-sand text-espresso"
         />
       </div>
     </div>
