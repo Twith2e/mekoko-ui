@@ -6,6 +6,13 @@ const naira = new Intl.NumberFormat("en-NG", {
   maximumFractionDigits: 0,
 });
 
+/**
+ * Flat delivery fee in naira, added to every order by the backend
+ * (order/service.go deliveryFeeKobo). Shown at checkout before the order exists;
+ * keep it in step with the backend.
+ */
+export const DELIVERY_FEE = 5000;
+
 /** Product and cart prices come from the API in naira. */
 export function formatNaira(amount: number) {
   return naira.format(amount);

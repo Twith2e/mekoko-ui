@@ -16,7 +16,7 @@ import {
 } from "@/components/ui/sheet";
 import { useCart } from "../_lib/cart/CartContext";
 import { getErrorMessage } from "../_lib/errors";
-import { formatNaira, swatchFor } from "../_lib/format";
+import { DELIVERY_FEE, formatNaira, swatchFor } from "../_lib/format";
 import {
   useDecrementCartItem,
   useIncrementCartItem,
@@ -301,14 +301,14 @@ export const CartDrawer = ({
                 </span>
               </div>
               <p className="-mt-1 text-xs text-espresso">
-                Delivery is worked out at checkout.
+                Plus {formatNaira(DELIVERY_FEE)} delivery, added at checkout.
               </p>
               <Link
                 href="/checkout"
                 onClick={() => onOpenChange(false)}
                 className="flex h-12 w-full items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 active:translate-y-px"
               >
-                Checkout · {formatNaira(subtotal)}
+                Checkout
               </Link>
               <button
                 type="button"

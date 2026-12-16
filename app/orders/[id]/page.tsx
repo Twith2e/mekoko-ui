@@ -7,6 +7,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { Navbar } from "@/app/_components/Navbar";
 import { StatusBadge } from "@/app/_components/StatusBadge";
+import { PayNowButton } from "@/app/_components/PayNowButton";
 import { getToken } from "@/app/_lib/auth";
 import { useProfile } from "@/app/_lib/hooks/useAuth";
 import { useOrder } from "@/app/_lib/hooks/useOrder";
@@ -84,6 +85,15 @@ export default function OrderDetailPage() {
                 <StatusBadge status={order.delivery_status} />
               </div>
             </div>
+
+            {order.payment_status === "pending" && (
+              <div className="mt-6 rounded-2xl bg-orange-albedo p-5">
+                <p className="text-sm text-espresso">
+                  This order is waiting for payment. It&apos;s held for you for a limited time.
+                </p>
+                <PayNowButton orderId={order.order_id} className="mt-4 sm:max-w-xs" />
+              </div>
+            )}
 
             <dl className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
