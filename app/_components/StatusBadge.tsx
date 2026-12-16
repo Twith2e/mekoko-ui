@@ -1,23 +1,14 @@
-import { Titlecase } from "@/lib/utils";
+import { StatusMeta, TONE_CLASSES } from "../_lib/status";
 
-const TONE_CLASSES: Record<string, string> = {
-  success: "bg-sage/15 text-sage",
-  delivered: "bg-sage/15 text-sage",
-  paid: "bg-sage/15 text-sage",
-  pending: "bg-cottagecore-sunset/60 text-fluorescent-fire",
-  processing: "bg-cottagecore-sunset/60 text-fluorescent-fire",
-  failed: "bg-red-100 text-red-600",
-  cancelled: "bg-red-100 text-red-600",
-};
-
-export const StatusBadge = ({ status }: { status: string }) => {
-  const tone = TONE_CLASSES[status.toLowerCase()] ?? "bg-parchment text-espresso";
-
+/** A status pill: icon plus label, so the status never relies on colour alone. */
+export const StatusBadge = ({ meta, className = "" }: { meta: StatusMeta; className?: string }) => {
+  const Icon = meta.icon;
   return (
     <span
-      className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold ${tone}`}
+      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold whitespace-nowrap ${TONE_CLASSES[meta.tone]} ${className}`}
     >
-      {Titlecase(status)}
+      <Icon className="size-3.5" aria-hidden />
+      {meta.label}
     </span>
   );
 };

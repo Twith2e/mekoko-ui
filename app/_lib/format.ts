@@ -68,3 +68,9 @@ export function discountedPrice(basePrice: number, discountPercentage: number) {
   const kobo = Math.floor((basePrice * 100 * (100 - discountPercentage)) / 100);
   return kobo / 100;
 }
+
+/** A short, readable reference for an order id (the first 8 characters, upper case). */
+export const shortOrderId = (id: string) => id.replace(/-/g, "").slice(0, 8).toUpperCase();
+
+/** Order amounts come from the API in kobo. */
+export const formatKobo = (kobo: number) => formatNaira(kobo / 100);
