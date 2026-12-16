@@ -1,11 +1,11 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { getAvailableColors } from "../services/products";
+import { getCatalogueFacets } from "../services/products";
 
-export const useAvailableColors = () =>
+export const useCatalogueFacets = () =>
   useQuery({
-    queryKey: ["products", "colors"],
-    queryFn: getAvailableColors,
+    queryKey: ["products", "facets"],
+    queryFn: getCatalogueFacets,
     staleTime: 5 * 60 * 1000,
   });

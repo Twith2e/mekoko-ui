@@ -50,3 +50,14 @@ export function swatchFor(color: string) {
   const match = Object.keys(SWATCHES).find((name) => key.includes(name));
   return match ? SWATCHES[match] : "#cbbdb4";
 }
+
+/**
+ * Price after a product's percentage discount, in naira.
+ * Mirrors the backend (order/service.go unitPriceAfterDiscount): it works in kobo
+ * and rounds down, so this does too.
+ */
+export function discountedPrice(basePrice: number, discountPercentage: number) {
+  if (!discountPercentage) return basePrice;
+  const kobo = Math.floor((basePrice * 100 * (100 - discountPercentage)) / 100);
+  return kobo / 100;
+}

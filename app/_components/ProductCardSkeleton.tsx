@@ -1,9 +1,16 @@
 export const ProductCardSkeleton = () => {
   return (
-    <div className="bg-white p-3 sm:p-6 rounded-3xl w-full h-fit border border-[#EEE] shadow-2xl animate-pulse">
-      <div className="w-full rounded-3xl h-44 sm:h-68 bg-sand/50" />
-      <div className="mx-auto mt-4 sm:mt-6 h-4 sm:h-5 w-3/4 rounded-full bg-sand/50" />
-      <div className="mx-auto mt-2 h-3 sm:h-4 w-1/3 rounded-full bg-parchment" />
+    <div className="animate-pulse" aria-hidden="true">
+      <div className="aspect-[4/5] w-full rounded-2xl bg-sand/50" />
+      <div className="mt-4 flex justify-between gap-3">
+        <div className="h-5 w-3/5 rounded-full bg-sand/50" />
+        <div className="h-5 w-16 rounded-full bg-parchment" />
+      </div>
+      <div className="mt-3 flex gap-1.5">
+        {Array.from({ length: 3 }).map((_, i) => (
+          <div key={i} className="size-3.5 rounded-full bg-sand/50" />
+        ))}
+      </div>
     </div>
   );
 };

@@ -1,82 +1,66 @@
 "use client";
 
-import { SlidersHorizontal, X } from "lucide-react";
-import { Suspense, useEffect, useState } from "react";
+import { SlidersHorizontal } from "lucide-react";
+import { Suspense, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
 import { FilterSidebar } from "./FilterSidebar";
 
-export const FilterDrawer = ({
-  selectedColor,
-  priceRange,
-}: {
-  selectedColor: Array<string>;
-  priceRange: [number, number];
-}) => {
+/** Mobile/tablet: the same filters in a slide-out panel. */
+export const FilterDrawer = () => {
   const [open, setOpen] = useState(false);
-
-  // Lock background scroll and allow Escape to close while the drawer is open.
-  useEffect(() => {
-    if (!open) return;
-    document.body.style.overflow = "hidden";
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
-    };
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.body.style.overflow = "";
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [open]);
+  const searchParams = useSearchParams();
+  const active =
+    searchParams.getAll("color").length +
+    (searchParams.get("minPrice") || searchParams.get("maxPrice") ? 1 : 0);
 
   return (
     <div className="lg:hidden">
       <button
         type="button"
         onClick={() => setOpen(true)}
-        aria-label="Open filters"
-        aria-expanded={open}
-        className="flex items-center gap-2 rounded-full border border-sand bg-white px-4 py-2 text-sm font-medium text-espresso transition-colors hover:border-terracotta"
+        className="flex h-10 items-center gap-2 rounded-full border border-sand bg-white px-4 font-sans text-sm font-medium text-darkout transition-colors hover:border-primary"
       >
-        <SlidersHorizontal size={16} />
+        <SlidersHorizontal className="size-4" />
         Filters
+        {active > 0 && (
+          <span className="flex size-5 items-center justify-center rounded-full bg-primary text-[11px] font-semibold text-primary-foreground">
+            {active}
+          </span>
+        )}
       </button>
 
-      {/* Overlay */}
-      <div
-        onClick={() => setOpen(false)}
-        aria-hidden="true"
-        className={`fixed inset-0 z-[60] bg-darkout/40 transition-opacity duration-300 ${
-          open ? "opacity-100" : "pointer-events-none opacity-0"
-        }`}
-      />
-
-      {/* Off-canvas sidebar */}
-      <aside
-        aria-label="Filters"
-        className={`fixed left-0 top-0 z-[70] h-full w-80 max-w-[85%] overflow-y-auto bg-sugar-milk p-6 shadow-xl transition-transform duration-300 ${
-          open ? "translate-x-0" : "-translate-x-full"
-        }`}
-      >
-        <div className="mb-6 flex items-center justify-between">
-          <h2 className="font-garamond text-2xl font-medium text-fluorescent-fire">
-            Filters
-          </h2>
-          <button
-            type="button"
-            onClick={() => setOpen(false)}
-            aria-label="Close filters"
-            className="text-espresso transition-colors hover:text-fluorescent-fire"
-          >
-            <X size={22} />
-          </button>
-        </div>
-
-        <Suspense>
-          <FilterSidebar
-            selectedColor={selectedColor}
-            priceRange={priceRange}
-          />
-        </Suspense>
-      </aside>
+      <Sheet open={open} onOpenChange={setOpen}>
+        <SheetContent
+          side="left"
+          className="gap-0 overflow-y-auto bg-sugar-milk p-0 data-[side=left]:w-[88%] data-[side=left]:sm:max-w-sm"
+        >
+          <SheetHeader className="border-b border-sand px-6 py-5">
+            <SheetTitle className="font-garamond text-3xl font-medium text-darkout">
+              Filters
+            </SheetTitle>
+          </SheetHeader>
+          <div className="px-6 py-6">
+            <Suspense>
+              <FilterSidebar />
+            </Suspense>
+          </div>
+          <div className="sticky bottom-0 mt-auto border-t border-sand bg-sugar-milk px-6 py-4">
+            <button
+              type="button"
+              onClick={() => setOpen(false)}
+              className="flex h-11 w-full items-center justify-center rounded-full bg-primary font-sans text-sm font-semibold text-primary-foreground hover:bg-primary/90"
+            >
+              Show pieces
+            </button>
+          </div>
+        </SheetContent>
+      </Sheet>
     </div>
   );
 };

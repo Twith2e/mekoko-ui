@@ -12,15 +12,6 @@
   .font-sans { font-family: var(--font-sans); }
 }
 
-@layer components {
-  .products-filter-heading {
-    @apply mb-6 text-2xl text-fluorescent-fire font-medium;
-    font-family: var(--font-garamond);
-  }
-}
-
-
-
 @theme {
   --color-peaceful-peach: #FFDBCF;
   --color-darkout: #2D1607;

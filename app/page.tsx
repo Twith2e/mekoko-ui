@@ -1,80 +1,109 @@
 import { Suspense } from "react";
 import { Navbar } from "./_components/Navbar";
-import { Input } from "./ui/Input";
+import { SearchBox } from "./_components/SearchBox";
 import { FilterSidebar } from "./FilterSidebar";
 import { FilterDrawer } from "./FilterDrawer";
 import { SortDropdown } from "./SortDropdown";
-import { ProductGrid } from "./ProductGrid";
+import { ProductGrid, type CatalogueQuery } from "./ProductGrid";
 import { ProductGridSkeleton } from "./_components/ProductGridSkeleton";
 
-const MIN_PRICE = 0;
-const MAX_PRICE = 2500000;
+type SearchParams = Promise<{
+  q?: string;
+  color?: string | string[];
+  minPrice?: string;
+  maxPrice?: string;
+  order?: string;
+  page?: string;
+}>;
 
-const Page = async ({
-  searchParams,
-}: {
-  searchParams: Promise<{
-    color?: string | string[];
-    minPrice?: string;
-    maxPrice?: string;
-    order?: string;
-  }>;
-}) => {
-  const {
-    color,
+const Page = async ({ searchParams }: { searchParams: SearchParams }) => {
+  const { q, color, minPrice, maxPrice, order = "newest_first", page } =
+    await searchParams;
+
+  const query: CatalogueQuery = {
+    q: q?.trim() || undefined,
+    colors: Array.isArray(color) ? color : color ? [color] : [],
     minPrice,
     maxPrice,
-    order = "newest_first",
-  } = await searchParams;
-  const colors = Array.isArray(color) ? color : color ? [color] : [];
-  const priceRange: [number, number] = [
-    minPrice ? Number(minPrice) : MIN_PRICE,
-    maxPrice ? Number(maxPrice) : MAX_PRICE,
-  ];
+    order,
+    page: Math.max(1, Number(page) || 1),
+  };
 
   return (
     <div className="min-h-screen">
       <Navbar />
-      <div className="pt-28 lg:pt-32 bg-orange-albedo">
-        <div className="text-center lg:w-[45%] mx-auto px-4">
-          <h2 className="font-garamond font-medium text-3xl sm:text-4xl lg:text-5xl text-darkout">
-            The Crochet Collection
-          </h2>
-          <p className="text-base sm:text-lg lg:text-xl text-espresso my-6">
-            Heirloom pieces, hand-crafted with unhurried care and the softest
-            yarns
+
+      {/* Collection header */}
+      <header className="relative overflow-hidden bg-orange-albedo pt-32 pb-14 lg:pt-40 lg:pb-20">
+        <YarnRings className="absolute -top-24 -left-40 size-[520px] text-terracotta/10" />
+        <YarnRings className="absolute -right-32 -bottom-48 size-[560px] text-sage/15" />
+        <div className="relative mx-auto max-w-2xl px-4 text-center">
+          <p className="font-sans text-xs font-semibold tracking-[0.18em] text-fluorescent-fire uppercase">
+            Handmade in Ibadan
           </p>
-          <Input />
-        </div>
-        <div className="px-4 sm:px-6 mt-12 lg:mt-20 pb-12 flex flex-col lg:flex-row gap-8 lg:gap-20">
-          <div className="hidden lg:block lg:w-[25%]">
+          <h1 className="mt-4 font-garamond text-4xl font-medium text-darkout sm:text-5xl lg:text-6xl">
+            The Crochet Collection
+          </h1>
+          <p className="mx-auto mt-5 max-w-lg font-sans text-base text-espresso sm:text-lg">
+            Heirloom pieces, hand-crafted with unhurried care and the softest
+            yarns.
+          </p>
+          <div className="mt-8">
             <Suspense>
-              <FilterSidebar selectedColor={colors} priceRange={priceRange} />
+              <SearchBox />
             </Suspense>
           </div>
-          <div className="w-full lg:flex-1">
-            <div className="flex flex-wrap items-center justify-between lg:justify-end gap-3 mb-6">
-              <FilterDrawer selectedColor={colors} priceRange={priceRange} />
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-12 lg:py-14">
+        <div className="lg:grid lg:grid-cols-[240px_1fr] lg:gap-14">
+          <aside className="hidden lg:block" aria-label="Filters">
+            <div className="sticky top-24">
               <Suspense>
+                <FilterSidebar />
+              </Suspense>
+            </div>
+          </aside>
+
+          <div className="min-w-0">
+            <div className="mb-6 flex items-center justify-between gap-3 lg:justify-end">
+              <Suspense>
+                <FilterDrawer />
                 <SortDropdown order={order} />
               </Suspense>
             </div>
             <Suspense
-              key={`${colors.join(",")}|${minPrice ?? ""}|${maxPrice ?? ""}|${order}`}
+              key={JSON.stringify(query)}
               fallback={<ProductGridSkeleton />}
             >
-              <ProductGrid
-                colors={colors}
-                minPrice={minPrice}
-                maxPrice={maxPrice}
-                order={order}
-              />
+              <ProductGrid query={query} />
             </Suspense>
           </div>
         </div>
-      </div>
+      </main>
     </div>
   );
 };
+
+/** Decorative dashed rings — the "yarn rings" motif from DESIGN.md. */
+function YarnRings({ className }: { className?: string }) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 200 200" fill="none" className={className}>
+      {Array.from({ length: 8 }).map((_, i) => (
+        <circle
+          key={i}
+          cx="100"
+          cy="100"
+          r={16 + i * 11}
+          stroke="currentColor"
+          strokeWidth="2.4"
+          strokeDasharray="5 4"
+          strokeLinecap="round"
+        />
+      ))}
+    </svg>
+  );
+}
 
 export default Page;
