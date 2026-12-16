@@ -2,7 +2,7 @@
 
 import { Loader } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { FormField } from "@/app/_components/FormField";
 import { getErrorMessage } from "../../_lib/errors";
@@ -11,8 +11,16 @@ import PasswordInput from "../PasswordInput";
 
 type View = "login" | "forgot";
 
+/** Only same-site paths, so ?next= can't send someone to another site. */
+function safeNext(next: string | null) {
+  return next && next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/\\")
+    ? next
+    : "/";
+}
+
 export default function LoginForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const login = useLogin();
   const forgot = useForgotPassword();
 
@@ -43,7 +51,7 @@ export default function LoginForm() {
 
     try {
       await login.mutateAsync({ email, password });
-      router.push("/");
+      router.push(safeNext(searchParams.get("next")));
     } catch (err) {
       setError(getErrorMessage(err, "Unable to log in. Please try again."));
     }

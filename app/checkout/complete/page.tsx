@@ -1,6 +1,6 @@
 "use client";
 
-import { CheckCircle2, Clock, Loader, XCircle } from "lucide-react";
+import { Check, Clock, Loader, RotateCw, X } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
@@ -19,135 +19,153 @@ function getLastOrderId(reference: string): string | null {
   }
 }
 
-function Card({ children }: { children: React.ReactNode }) {
+type Tone = "success" | "danger" | "warning" | "neutral";
+
+const TONE: Record<Tone, string> = {
+  success: "bg-tone-success-bg text-tone-success",
+  danger: "bg-tone-danger-bg text-tone-danger",
+  warning: "bg-tone-warning-bg text-tone-warning",
+  neutral: "bg-parchment text-primary",
+};
+
+function StatusCard({
+  tone,
+  icon,
+  title,
+  children,
+  actions,
+}: {
+  tone: Tone;
+  icon: React.ReactNode;
+  title: string;
+  children?: React.ReactNode;
+  actions?: React.ReactNode;
+}) {
   return (
-    <div className="mx-auto max-w-md rounded-3xl border border-sand bg-white/90 p-8 text-center shadow-sm">
-      {children}
+    <div className="w-full max-w-md rounded-3xl border border-sand bg-white p-8 text-center sm:p-10" role="status">
+      <div className={`mx-auto flex size-16 items-center justify-center rounded-full ${TONE[tone]}`}>{icon}</div>
+      <h1 className="mt-6 font-garamond text-3xl font-medium text-darkout sm:text-4xl">{title}</h1>
+      {children && <div className="mx-auto mt-3 max-w-sm text-espresso">{children}</div>}
+      {actions && <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">{actions}</div>}
     </div>
   );
 }
 
+const primaryBtn =
+  "inline-flex h-12 items-center justify-center gap-2 rounded-full bg-primary px-7 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90";
+const secondaryBtn =
+  "inline-flex h-12 items-center justify-center gap-2 rounded-full border border-sand bg-white px-7 text-sm font-semibold text-darkout transition hover:border-espresso/40";
+
 function CheckoutCompleteContent() {
   const searchParams = useSearchParams();
   const reference = searchParams.get("reference") ?? searchParams.get("trxref");
-  const { data, isLoading, timedOut } = useVerifyPayment(reference);
-
-  let body: React.ReactNode;
+  const { data, isLoading, isError, refetch, isFetching, timedOut } = useVerifyPayment(reference);
+  const orderId = reference ? getLastOrderId(reference) : null;
+  const orderHref = orderId ? `/orders/${orderId}` : "/orders";
 
   if (!reference) {
-    body = (
-      <Card>
-        <XCircle className="mx-auto h-14 w-14 text-red-500" strokeWidth={1.5} />
-        <h1 className="mt-4 font-garamond text-2xl font-medium text-fluorescent-fire">
-          Missing payment reference
-        </h1>
-        <p className="mt-2 text-sm text-espresso">
-          We couldn&apos;t find a payment reference in the link. If you completed a
-          payment, check your order history.
-        </p>
-        <Link
-          href="/orders"
-          className="mt-6 inline-block rounded-full bg-fluorescent-fire px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-fluorescent-fire/85"
-        >
-          View my orders
-        </Link>
-      </Card>
+    return (
+      <StatusCard
+        tone="danger"
+        icon={<X className="size-7" />}
+        title="No payment to check"
+        actions={<Link href="/orders" className={primaryBtn}>View my orders</Link>}
+      >
+        This link is missing its payment reference. If you paid, your order will show in
+        your order history.
+      </StatusCard>
     );
-  } else if (isLoading && !data) {
-    body = (
-      <Card>
-        <Loader className="mx-auto h-10 w-10 animate-spin text-fluorescent-fire" />
-        <p className="mt-4 font-garamond text-lg text-darkout">
-          Confirming your payment…
-        </p>
-      </Card>
+  }
+
+  if (data?.payment_status === "success") {
+    return (
+      <StatusCard
+        tone="success"
+        icon={<Check className="size-8" strokeWidth={2.5} />}
+        title="Thank you!"
+        actions={
+          <>
+            <Link href={orderHref} className={primaryBtn}>{orderId ? "View your order" : "View my orders"}</Link>
+            <Link href="/" className={secondaryBtn}>Keep shopping</Link>
+          </>
+        }
+      >
+        Your payment went through and your order is confirmed. We&apos;ll start stitching it
+        soon.
+      </StatusCard>
     );
-  } else if (data?.payment_status === "success") {
-    const orderId = getLastOrderId(reference);
-    body = (
-      <Card>
-        <CheckCircle2 className="mx-auto h-14 w-14 text-sage" strokeWidth={1.5} />
-        <h1 className="mt-4 font-garamond text-3xl font-medium text-fluorescent-fire">
-          Payment successful!
-        </h1>
-        <p className="mt-2 text-sm text-espresso">
-          Thank you — your order is confirmed.
-        </p>
-        <Link
-          href={orderId ? `/orders/${orderId}` : "/orders"}
-          className="mt-6 inline-block rounded-full bg-fluorescent-fire px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-fluorescent-fire/85"
-        >
-          {orderId ? "View order" : "View my orders"}
-        </Link>
-      </Card>
+  }
+
+  if (data?.payment_status === "failed") {
+    return (
+      <StatusCard
+        tone="danger"
+        icon={<X className="size-7" />}
+        title="Payment didn't go through"
+        actions={
+          <>
+            <Link href={orderHref} className={primaryBtn}>{orderId ? "View your order" : "View my orders"}</Link>
+            <Link href="/" className={secondaryBtn}>Back to the shop</Link>
+          </>
+        }
+      >
+        You haven&apos;t been charged. While your order is still open you can try paying again
+        from the order page.
+      </StatusCard>
     );
-  } else if (data?.payment_status === "failed") {
-    body = (
-      <Card>
-        <XCircle className="mx-auto h-14 w-14 text-red-500" strokeWidth={1.5} />
-        <h1 className="mt-4 font-garamond text-2xl font-medium text-fluorescent-fire">
-          Payment failed
-        </h1>
-        <p className="mt-2 text-sm text-espresso">
-          Your payment didn&apos;t go through. You can start a new checkout to try
-          again.
-        </p>
-        <Link
-          href="/checkout"
-          className="mt-6 inline-block rounded-full bg-fluorescent-fire px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-fluorescent-fire/85"
-        >
-          Back to checkout
-        </Link>
-      </Card>
+  }
+
+  if (isError) {
+    return (
+      <StatusCard
+        tone="warning"
+        icon={<Clock className="size-7" />}
+        title="We couldn't check your payment"
+        actions={
+          <>
+            <button type="button" onClick={() => refetch()} disabled={isFetching} className={primaryBtn}>
+              <RotateCw size={16} className={isFetching ? "animate-spin" : ""} /> Check again
+            </button>
+            <Link href={orderHref} className={secondaryBtn}>View order</Link>
+          </>
+        }
+      >
+        This is usually a connection hiccup. If you were charged, your order will update on
+        its own.
+      </StatusCard>
     );
-  } else if (timedOut) {
-    body = (
-      <Card>
-        <Clock className="mx-auto h-14 w-14 text-elkhound" strokeWidth={1.5} />
-        <h1 className="mt-4 font-garamond text-2xl font-medium text-fluorescent-fire">
-          Still processing
-        </h1>
-        <p className="mt-2 text-sm text-espresso">
-          Your payment is taking longer than usual to confirm — this is common for
-          bank transfers. We&apos;ll email you once it&apos;s confirmed.
-        </p>
-        <Link
-          href="/orders"
-          className="mt-6 inline-block rounded-full bg-fluorescent-fire px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-fluorescent-fire/85"
-        >
-          View my orders
-        </Link>
-      </Card>
-    );
-  } else {
-    // pending, still polling
-    body = (
-      <Card>
-        <Loader className="mx-auto h-10 w-10 animate-spin text-fluorescent-fire" />
-        <p className="mt-4 font-garamond text-lg text-darkout">
-          We&apos;re confirming your payment…
-        </p>
-        <p className="mt-1 text-sm text-espresso">
-          This can take a moment, please don&apos;t close this page.
-        </p>
-      </Card>
+  }
+
+  if (timedOut) {
+    return (
+      <StatusCard
+        tone="warning"
+        icon={<Clock className="size-7" />}
+        title="Still confirming"
+        actions={<Link href={orderHref} className={primaryBtn}>View order</Link>}
+      >
+        Your payment is taking longer than usual to confirm. This is common with bank
+        transfers. Your order will update once it clears.
+      </StatusCard>
     );
   }
 
   return (
-    <>
-      <Navbar />
-      <section className="flex min-h-screen items-center justify-center bg-orange-albedo px-4 pt-20">
-        {body}
-      </section>
-    </>
+    <StatusCard tone="neutral" icon={<Loader className="size-7 animate-spin" />} title="Confirming your payment…">
+      {isLoading ? "Just a moment." : "This can take a moment. Please keep this page open."}
+    </StatusCard>
   );
 }
 
 export default function CheckoutCompletePage() {
   return (
-    <Suspense fallback={null}>
-      <CheckoutCompleteContent />
-    </Suspense>
+    <>
+      <Navbar />
+      <main className="flex min-h-screen items-center justify-center bg-orange-albedo px-4 pt-24 pb-16 font-sans">
+        <Suspense fallback={null}>
+          <CheckoutCompleteContent />
+        </Suspense>
+      </main>
+    </>
   );
 }
