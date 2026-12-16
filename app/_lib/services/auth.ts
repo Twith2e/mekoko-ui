@@ -32,3 +32,22 @@ export const forgotPassword = async (email: string) => {
   );
   return res.data;
 };
+
+export type PasswordPair = { new_password: string; confirm_new_password: string };
+
+/** Sets a new password from the token in a reset email link. */
+export const resetPassword = async (payload: PasswordPair & { token: string }) => {
+  const res = await api.patch<APIResponse<unknown>>("/v1/auth/password/reset", payload);
+  return res.data;
+};
+
+export const changePassword = async (payload: PasswordPair & { current_password: string }) => {
+  const res = await api.patch<APIResponse<unknown>>("/v1/auth/password/change", payload);
+  return res.data;
+};
+
+/** Ends this session on the server, which also clears the refresh cookie. */
+export const logoutUser = async () => {
+  const res = await api.post<APIResponse<unknown>>("/v1/auth/logout");
+  return res.data;
+};

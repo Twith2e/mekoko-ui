@@ -40,7 +40,7 @@ const COLUMNS: Array<{
 /** Shown on every page except sign-in / sign-up. */
 export function SiteFooter() {
   const pathname = usePathname();
-  if (pathname.startsWith("/auth")) return null;
+  if (pathname.startsWith("/auth") || pathname.startsWith("/password")) return null;
 
   return (
     <footer className="bg-peaceful-peach font-sans">

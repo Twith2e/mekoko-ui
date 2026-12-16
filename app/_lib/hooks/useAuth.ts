@@ -3,10 +3,13 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { clearToken, getToken, setToken } from "../auth";
 import {
+  changePassword,
   forgotPassword,
   getProfile,
   loginUser,
+  logoutUser,
   registerUser,
+  resetPassword,
 } from "../services/auth";
 import { syncLocalCartToServer } from "../cart/storage";
 import { AuthData } from "../types";
@@ -46,9 +49,15 @@ export const useRegister = () => {
 export const useForgotPassword = () =>
   useMutation({ mutationFn: forgotPassword });
 
+export const useResetPassword = () => useMutation({ mutationFn: resetPassword });
+
+export const useChangePassword = () => useMutation({ mutationFn: changePassword });
+
+/** Ends the server session (best effort), then forgets the token and cached data. */
 export const useLogout = () => {
   const queryClient = useQueryClient();
-  return () => {
+  return async () => {
+    if (getToken()) await logoutUser().catch(() => {});
     clearToken();
     queryClient.clear();
   };
