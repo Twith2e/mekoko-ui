@@ -51,7 +51,7 @@ export const Navbar = () => {
   const pathname = usePathname();
   const router = useRouter();
   const { data: profile } = useProfile();
-  const { count: localCount } = useCart();
+  const { count: localCount, pendingSync } = useCart();
   const [cartOpen, setCartOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -64,6 +64,8 @@ export const Navbar = () => {
     0,
   );
   const count = isAuthed ? serverCount : localCount;
+  // Adds that reached the local bag but failed to save to the account.
+  const hasUnsynced = isAuthed && pendingSync.length > 0;
 
   return (
     <header className="fixed inset-x-0 top-0 z-50 border-b border-sand/80 bg-sugar-milk/90 backdrop-blur supports-[backdrop-filter]:bg-sugar-milk/75">
@@ -175,7 +177,12 @@ export const Navbar = () => {
 
           <button
             type="button"
-            aria-label={count > 0 ? `Open bag, ${count} items` : "Open bag"}
+            aria-label={[
+              count > 0 ? `Open bag, ${count} items` : "Open bag",
+              hasUnsynced && "some items didn't save to your account",
+            ]
+              .filter(Boolean)
+              .join(" — ")}
             onClick={() => setCartOpen(true)}
             className={iconButton}
           >
@@ -184,6 +191,12 @@ export const Navbar = () => {
               <span className="absolute top-0.5 right-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-primary px-1 font-sans text-[10px] font-semibold leading-none text-primary-foreground tabular-nums ring-2 ring-sugar-milk">
                 {count > 99 ? "99+" : count}
               </span>
+            )}
+            {hasUnsynced && (
+              <span
+                aria-hidden
+                className="absolute bottom-1 right-1 size-2.5 rounded-full bg-tone-warning ring-2 ring-sugar-milk"
+              />
             )}
           </button>
         </div>

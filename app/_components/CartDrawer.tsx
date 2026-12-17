@@ -1,6 +1,6 @@
 "use client";
 
-import { Loader2, Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
+import { AlertTriangle, Loader2, Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -63,6 +63,7 @@ export const CartDrawer = ({
 
   const [error, setError] = useState("");
   const [pendingKey, setPendingKey] = useState<string | null>(null);
+  const [retrying, setRetrying] = useState(false);
   const errorTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const showError = (message: string) => {
@@ -76,6 +77,24 @@ export const CartDrawer = ({
   useEffect(() => {
     if (open && isAuthed) refetchServerCart();
   }, [open, isAuthed, refetchServerCart]);
+
+  async function handleRetrySync() {
+    setRetrying(true);
+    try {
+      const { failed } = await local.retrySync();
+      if (failed > 0) {
+        showError(
+          `Still couldn't save ${failed} item${failed === 1 ? "" : "s"}. Please try again in a moment.`,
+        );
+      }
+    } catch (err) {
+      showError(getErrorMessage(err, "Couldn't save your bag. Please try again."));
+    } finally {
+      setRetrying(false);
+    }
+  }
+
+  const unsyncedCount = local.pendingSync.reduce((sum, e) => sum + e.quantity, 0);
 
   async function handleRemove(item: CartItem) {
     setPendingKey(item.id);
@@ -174,6 +193,29 @@ export const CartDrawer = ({
               : "Nothing in here yet"}
           </SheetDescription>
         </SheetHeader>
+
+        {isAuthed && unsyncedCount > 0 && (
+          <div
+            role="alert"
+            className="mx-6 mt-4 flex items-start gap-3 rounded-lg bg-tone-warning-bg px-3 py-2.5 text-xs text-tone-warning"
+          >
+            <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+            <p className="flex-1">
+              {unsyncedCount} item{unsyncedCount === 1 ? "" : "s"} in your bag
+              didn&apos;t save to your account, so {unsyncedCount === 1 ? "it" : "they"}
+              {" "}won&apos;t show here or at checkout yet.
+            </p>
+            <button
+              type="button"
+              onClick={handleRetrySync}
+              disabled={retrying}
+              className="inline-flex shrink-0 items-center gap-1 font-semibold underline underline-offset-2 disabled:opacity-60"
+            >
+              {retrying && <Loader2 className="size-3 animate-spin" />}
+              {retrying ? "Retrying…" : "Retry"}
+            </button>
+          </div>
+        )}
 
         {error && (
           <p

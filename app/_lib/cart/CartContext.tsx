@@ -7,13 +7,20 @@ import {
   useMemo,
   useSyncExternalStore,
 } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { LocalCartItem } from "../types";
 import { getToken } from "../auth";
 import { addToCart } from "../services/cart";
 import {
+  addPendingSync,
   getLocalCart,
+  getPendingSync,
   getServerCartSnapshot,
+  getServerPendingSnapshot,
+  PendingSyncEntry,
+  retryPendingSync,
   subscribeToLocalCart,
+  subscribeToPendingSync,
   updateLocalCart,
 } from "./storage";
 
@@ -21,7 +28,12 @@ type CartContextValue = {
   items: LocalCartItem[];
   count: number;
   subtotal: number;
-  addItem: (item: LocalCartItem) => void;
+  /** Adds to the local bag; when logged in, also saves to the account. `synced` is false if that save failed. */
+  addItem: (item: LocalCartItem) => Promise<{ synced: boolean }>;
+  /** Adds that reached the local bag but failed to save to the account. */
+  pendingSync: PendingSyncEntry[];
+  /** Retry the pending adds; resolves with how many still failed. */
+  retrySync: () => Promise<{ failed: number }>;
   removeItem: (variantId: string) => void;
   setQuantity: (variantId: string, quantity: number) => void;
   clear: () => void;
@@ -38,32 +50,55 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     getServerCartSnapshot,
   );
 
-  const addItem = useCallback((item: LocalCartItem) => {
-    updateLocalCart((prev) => {
-      const existing = prev.find((i) => i.variant_id === item.variant_id);
-      if (!existing) return [...prev, item];
-      const max = item.stock_quantity || Infinity;
-      return prev.map((i) =>
-        i.variant_id === item.variant_id
-          ? {
-              ...i,
-              unit_price_at_selection: item.unit_price_at_selection,
-              stock_quantity: item.stock_quantity,
-              quantity: Math.min(max, i.quantity + item.quantity),
-            }
-          : i,
-      );
-    });
+  const pendingSync = useSyncExternalStore(
+    subscribeToPendingSync,
+    getPendingSync,
+    getServerPendingSnapshot,
+  );
+  const queryClient = useQueryClient();
 
-    // If already logged in, mirror to the server best-effort.
-    if (getToken()) {
-      addToCart({
+  const addItem = useCallback(
+    async (item: LocalCartItem) => {
+      updateLocalCart((prev) => {
+        const existing = prev.find((i) => i.variant_id === item.variant_id);
+        if (!existing) return [...prev, item];
+        const max = item.stock_quantity || Infinity;
+        return prev.map((i) =>
+          i.variant_id === item.variant_id
+            ? {
+                ...i,
+                unit_price_at_selection: item.unit_price_at_selection,
+                stock_quantity: item.stock_quantity,
+                quantity: Math.min(max, i.quantity + item.quantity),
+              }
+            : i,
+        );
+      });
+
+      if (!getToken()) return { synced: true };
+
+      const entry = {
         variant_id: item.variant_id,
         unit_price_at_selection: item.unit_price_at_selection,
         quantity: item.quantity,
-      }).catch(() => {});
-    }
-  }, []);
+      };
+      try {
+        await addToCart(entry);
+        queryClient.invalidateQueries({ queryKey: ["cart"] });
+        return { synced: true };
+      } catch {
+        addPendingSync(entry);
+        return { synced: false };
+      }
+    },
+    [queryClient],
+  );
+
+  const retrySync = useCallback(async () => {
+    const result = await retryPendingSync();
+    queryClient.invalidateQueries({ queryKey: ["cart"] });
+    return result;
+  }, [queryClient]);
 
   const removeItem = useCallback((variantId: string) => {
     updateLocalCart((prev) => prev.filter((i) => i.variant_id !== variantId));
@@ -92,8 +127,18 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   );
 
   const value = useMemo(
-    () => ({ items, count, subtotal, addItem, removeItem, setQuantity, clear }),
-    [items, count, subtotal, addItem, removeItem, setQuantity, clear],
+    () => ({
+      items,
+      count,
+      subtotal,
+      addItem,
+      pendingSync,
+      retrySync,
+      removeItem,
+      setQuantity,
+      clear,
+    }),
+    [items, count, subtotal, addItem, pendingSync, retrySync, removeItem, setQuantity, clear],
   );
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;

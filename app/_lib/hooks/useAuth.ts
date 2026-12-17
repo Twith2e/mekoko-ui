@@ -11,7 +11,7 @@ import {
   registerUser,
   resetPassword,
 } from "../services/auth";
-import { syncLocalCartToServer } from "../cart/storage";
+import { clearPendingSync, syncLocalCartToServer } from "../cart/storage";
 import { AuthData } from "../types";
 
 export const useProfile = () =>
@@ -59,6 +59,8 @@ export const useLogout = () => {
   return async () => {
     if (getToken()) await logoutUser().catch(() => {});
     clearToken();
+    // Unsynced adds belong to the account that's signing out.
+    clearPendingSync();
     queryClient.clear();
   };
 };

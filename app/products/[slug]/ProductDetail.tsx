@@ -3,7 +3,7 @@
 import { useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { Check, ChevronRight, Minus, Plus, ShoppingBag } from "lucide-react";
+import { Check, ChevronRight, Loader2, Minus, Plus, ShoppingBag } from "lucide-react";
 import { Product, Variant } from "@/app/_lib/types";
 import { useCart } from "@/app/_lib/cart/CartContext";
 import { discountedPrice, formatNaira } from "@/app/_lib/format";
@@ -26,7 +26,8 @@ export const ProductDetail = ({ product }: { product: Product }) => {
   );
   const [quantity, setQuantity] = useState(1);
   const [added, setAdded] = useState(false);
-  const [toast, setToast] = useState<string | null>(null);
+  const [toast, setToast] = useState<{ message: string; tone: "success" | "warning" } | null>(null);
+  const [pending, setPending] = useState(false);
   const timers = useRef<{ toast?: ReturnType<typeof setTimeout>; added?: ReturnType<typeof setTimeout> }>({});
 
   /** Every distinct photo, in variant order, each linked to the first variant that uses it. */
@@ -64,24 +65,26 @@ export const ProductDetail = ({ product }: { product: Product }) => {
     if (next) select(next);
   };
 
-  const showToast = (message: string) => {
-    setToast(message);
+  const showToast = (message: string, tone: "success" | "warning" = "success") => {
+    setToast({ message, tone });
     clearTimeout(timers.current.toast);
-    timers.current.toast = setTimeout(() => setToast(null), 3000);
+    timers.current.toast = setTimeout(() => setToast(null), tone === "warning" ? 6000 : 3000);
   };
 
-  const handleAddToCart = () => {
-    if (!selected) return;
+  const handleAddToCart = async () => {
+    if (!selected || pending) return;
     if (inBag + quantity > stock) {
       showToast(
         canAdd > 0
           ? `Only ${canAdd} more available — you already have ${inBag} in your bag.`
           : `You already have all ${stock} in your bag.`,
+        "warning",
       );
       return;
     }
 
-    addItem({
+    setPending(true);
+    const { synced } = await addItem({
       variant_id: selected.id,
       name: product.name,
       color: selected.color,
@@ -91,8 +94,16 @@ export const ProductDetail = ({ product }: { product: Product }) => {
       quantity,
       stock_quantity: stock,
     });
+    setPending(false);
     setAdded(true);
-    showToast(`Added to your bag — ${quantity} × ${product.name}`);
+    if (synced) {
+      showToast(`Added to your bag — ${quantity} × ${product.name}`);
+    } else {
+      showToast(
+        "Added to your bag on this device, but we couldn't save it to your account. Open your bag to try again.",
+        "warning",
+      );
+    }
     clearTimeout(timers.current.added);
     timers.current.added = setTimeout(() => setAdded(false), 1800);
   };
@@ -223,11 +234,16 @@ export const ProductDetail = ({ product }: { product: Product }) => {
                 <button
                   type="button"
                   onClick={handleAddToCart}
-                  disabled={stock < 1}
+                  disabled={stock < 1 || pending}
+                  aria-busy={pending}
                   className="flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-primary px-6 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90 active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-sand disabled:text-espresso disabled:active:scale-100"
                 >
                   {stock < 1 ? (
                     "Sold out"
+                  ) : pending ? (
+                    <>
+                      <Loader2 size={18} className="animate-spin" /> Adding…
+                    </>
                   ) : added ? (
                     <>
                       <Check size={18} /> Added to bag
@@ -276,10 +292,14 @@ export const ProductDetail = ({ product }: { product: Product }) => {
 
       {toast && (
         <div
-          role="status"
-          className="fixed bottom-6 left-1/2 z-[80] -translate-x-1/2 rounded-full bg-darkout px-5 py-3 text-center text-sm text-white shadow-lg animate-fade-in"
+          role={toast.tone === "warning" ? "alert" : "status"}
+          className={`fixed bottom-6 left-1/2 z-[80] w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 px-5 py-3 text-center text-sm shadow-lg animate-fade-in ${
+            toast.tone === "warning"
+              ? "rounded-2xl bg-tone-warning-bg text-tone-warning ring-1 ring-tone-warning/30"
+              : "rounded-full bg-darkout text-white"
+          }`}
         >
-          {toast}
+          {toast.message}
         </div>
       )}
     </div>
